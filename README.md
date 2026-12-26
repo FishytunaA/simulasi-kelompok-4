@@ -1,0 +1,1 @@
+# simulasi-torsi-dan-kesetimbangan-benda-tegar-kelompok-4
