@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulasi Torsi & Kesetimbangan Benda Tegar</title>
+<meta name="claude:search" content="Simulasi fisika torsi dan kesetimbangan benda tegar berbahasa Indonesia. Pengguna mengisi panjang batang, massa, gaya, sudut, dan posisi tumpuan, menggeser beban, lalu membaca langkah perhitungan. Mirip jungkat-jungkit dan balok dua tumpuan.">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f6fb;--card:#fff;--ink:#212529;--mute:#5f6b76;--line:#d6dae0;--blue:#3873cb;--wood:#c9ced6;--ccw:#1769c2;--cw:#c8462b;--sup:#2d7d62;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121417;--card:#1d2127;--ink:#e8eaed;--mute:#a3adb8;--line:#3a414b;--wood:#77808c;--ccw:#62aaf5;--cw:#ff8165;--sup:#5cc4a0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121417;--card:#1d2127;--ink:#e8eaed;--mute:#a3adb8;--line:#3a414b;--wood:#77808c;--ccw:#62aaf5;--cw:#ff8165;--sup:#5cc4a0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Roboto,system-ui,sans-serif}
+nav{background:var(--card);box-shadow:0 2px 6px #0003;padding:12px 16px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+nav a{color:inherit;text-decoration:none;font-weight:500}
+nav strong{color:var(--blue);font-size:22px}
+main{max-width:1000px;margin:auto;padding:8px}
+section{background:var(--card);border-radius:10px;box-shadow:0 1px 4px #0003;padding:16px;margin-bottom:8px}
+h1{font-size:21px;font-weight:500;margin:4px 0 0}h2{font-size:17px;font-weight:500;margin:0 0 8px}
+small{color:var(--mute)}
+.sim{display:grid;gap:20px}
+@media(min-width:640px){.sim{grid-template-columns:1.7fr 1fr;align-items:start}}
+svg{display:block;width:100%;border:1px solid var(--mute);background:var(--card);touch-action:pan-y}
+svg text{fill:var(--ink);font-size:16px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-width:0}
+label{display:grid;grid-template-columns:1fr 84px;gap:2px 8px;align-items:center;margin-bottom:8px}
+select{width:100%;grid-column:1/-1}
+input[type=range]{grid-column:1/-1;width:100%;border:0;padding:0;height:26px;accent-color:var(--blue)}
+.bar{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+button{cursor:pointer;font-weight:500;box-shadow:0 1px 3px #0003}
+#play,#add{background:#3873cb;color:#fff;border:0}
+#pause{background:#f3b545;color:#212529;border:0}
+#reset{background:#63c3d6;color:#fff;border:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 20px}
+.load{border-top:1px solid var(--line);padding-top:10px}
+#status{font-weight:500;padding:8px 0;color:var(--cw)}#status.ok{color:var(--sup)}
+#read{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:13px;color:var(--mute)}
+#read b{display:block;font-size:17px;color:var(--ink)}
+#steps p{overflow-wrap:anywhere}
+footer{background:var(--card);text-align:left;padding:16px;color:var(--mute);margin-top:8px}
+footer b{color:var(--ink)}footer ul{margin:6px 0 12px;padding-left:20px}
+</style>
+</head>
+<body>
+<nav><strong>TORSI</strong><a href="#simulasi">Simulasi</a><a href="#panduan">Panduan</a><a href="#hitung">Perhitungan</a></nav>
+<main>
+<section id="simulasi"><small>Fisika-Mekanika</small><h1>Torsi dan Kesetimbangan Benda Tegar</h1></section>
+<section class="sim">
+<div><svg id="svg" viewBox="0 -60 600 440" role="img" aria-label="Gambar batang, tumpuan, dan gaya"></svg>
+<div id="status" aria-live="polite"></div><div id="read"></div></div>
+<div>
+<div><div>Waktu: <span id="tv">0,00</span> s</div>
+<input type="range" id="time" min="0" max="3" step="0.01" value="0" aria-label="Waktu">
+<div class="bar"><button id="play">PLAY</button><button id="pause">PAUSE</button><button id="reset">RESET</button></div></div>
+<select id="mode" aria-label="Jenis simulasi"><option value="1">Jungkat-jungkit (1 poros)</option><option value="2">Balok 2 tumpuan</option></select>
+<div id="set" style="margin-top:12px">
+<label>Panjang batang L (m)<input type="number" id="L" value="4" step="0.1" min="0.1"></label>
+<label>Massa batang M (kg)<input type="number" id="M" value="2" step="0.1" min="0"></label>
+<label>Gravitasi g (m/s²)<input type="number" id="g" value="10" step="0.1" min="0"></label>
+<label class="o1">Posisi poros (m)<input type="number" id="p" value="2" step="0.1"></label>
+<label class="o2">Tumpuan A (m)<input type="number" id="a" value="0" step="0.1"></label>
+<label class="o2">Tumpuan B (m)<input type="number" id="b" value="4" step="0.1"></label>
+</div></div>
+</section>
+<section><h2>Gaya dan beban</h2><div id="loads"></div><button id="add">TAMBAH GAYA</button></section>
+<section id="panduan"><h2>Panduan</h2>Ubah angka atau geser slider, atau tarik panah gaya pada kanvas. Posisi diukur dari ujung kiri. Tekan PLAY untuk melihat awal gerak rotasi (percepatan sudut dianggap tetap, α = Στ / I).</section>
+<section id="hitung"><h2>Langkah perhitungan</h2><div id="steps"></div></section>
+</main>
+<footer><b>Kelompok 4</b>
+<ul>
+<li>Kayasha Aqila Damara (2611512023)</li>
+<li>Dzakwan Alifi Deftra (2611512031)</li>
+<li>Keisha Sadira Aurelia (2611513015)</li>
+<li>Fajril Atthar Rahman (2611513019)</li>
+<li>Fachrezi Putra Riandy (2511512003)</li>
+</ul>
+© 2026 Simulasi Fisika Interaktif</footer>
+<script>
+const $=id=>document.getElementById(id);
+let t=0,timer=null,mode=1,drag=null,view={};
+let loads=[{x:.5,v:3,u:'kg',t:90,d:1},{x:3,v:4,u:'kg',t:90,d:1}];
+const f=n=>(Math.abs(n)<1e-9?0:n).toLocaleString('id-ID',{maximumFractionDigits:3});
+const num=id=>parseFloat($(id).value)||0;
+
+function stop(){clearInterval(timer)}
+function rows(){
+ $('loads').innerHTML=loads.map((q,i)=>`<div class="load" data-i="${i}"><b>Gaya F${i+1}</b>
+ <div class="grid">
+ <label>Posisi (m)<input type="number" data-k="x" value="${q.x}" step="0.1"></label>
+ <label>Besar<input type="number" data-k="v" value="${q.v}" step="0.1" min="0"></label>
+ <label>Satuan<select data-k="u"><option value="kg">kg (massa)</option><option value="N"${q.u=='N'?' selected':''}>N (gaya)</option></select></label>
+ <label>Sudut terhadap batang (°)<input type="number" data-k="t" value="${q.t}" min="0" max="180"></label>
+ <label>Arah<select data-k="d"><option value="1">ke bawah</option><option value="-1"${q.d==-1?' selected':''}>ke atas</option></select></label>
+ </div>
+ <div class="bar">${mode==1?'<button data-act="bal">Cari posisi agar seimbang</button>':''}<button data-act="del">Hapus</button></div></div>`).join('');
+ sliders();
+}
+function sliders(){
+ const L=Math.max(num('L'),.1);
+ document.querySelectorAll('#set input[type=number],#loads input[type=number]').forEach(n=>{
+  let s=n.nextElementSibling;
+  if(!s){
+   s=document.createElement('input');s.type='range';n.after(s);
+   s.oninput=e=>{e.stopPropagation();n.value=s.value;n.dispatchEvent(new Event('input',{bubbles:true}))};
+  }
+  const k=n.dataset.k||n.id;
+  s.min=k=='L'?1:0;s.max={L:10,M:20,g:10,v:n.closest('.load')&&loads[n.closest('.load').dataset.i].u=='N'?200:20,t:180}[k]||L;
+  s.step=k=='t'?1:.1;
+  if(document.activeElement!==s)s.value=n.value;
+  s.setAttribute('aria-label','Geser nilai');
+ });
+}
+document.addEventListener('input',e=>{if(e.target.id!='time'){stop();t=0;update()}sliders()});
+function grid(L,X){
+ let s='';
+ for(let i=0;i<=600;i+=20)s+=`<line x1="${i}" y1="-60" x2="${i}" y2="380" stroke="var(--line)" opacity=".4"/>`;
+ for(let i=-60;i<=380;i+=20)s+=`<line x1="0" y1="${i}" x2="600" y2="${i}" stroke="var(--line)" opacity=".4"/>`;
+ s+='<line x1="40" y1="286" x2="560" y2="286" stroke="var(--ink)"/>';
+ const st=L>20?Math.ceil(L/10):L>5?1:.5;
+ for(let m=0;m<=L+1e-9;m+=st)s+=`<line x1="${X(m)}" y1="280" x2="${X(m)}" y2="292" stroke="var(--ink)"/><text x="${X(m)}" y="308" text-anchor="middle">${f(m)}</text>`;
+ return s+'<text x="590" y="308" text-anchor="end">m</text>';
+}
+
+function calc(){
+ const L=Math.max(num('L'),.1),M=Math.max(num('M'),0),g=Math.max(num('g'),0);
+ const inL=x=>Math.min(Math.max(x,0),L);
+ const p=inL(num('p')),a=inL(num('a')),b=inL(num('b'));
+ const F=loads.map((q,i)=>{const x=inL(q.x),F=q.u=='kg'?Math.abs(q.v)*g:Math.abs(q.v),s=Math.sin(q.t*Math.PI/180);
+  return{n:'F'+(i+1),x,F,t:q.t,d:q.d,s,fy:-q.d*F*s,q}});
+ const all=[{n:'w batang',x:L/2,F:M*g,t:90,d:1,s:1,fy:-M*g},...F];
+ const c=mode==1?p:a;
+ all.forEach(o=>o.tau=(o.x-c)*o.fy);
+ return{L,M,g,p,a,b,c,F,all,sum:all.reduce((s,o)=>s+o.tau,0),fy:all.reduce((s,o)=>s+o.fy,0)};
+}
+
+function update(){
+ const r=calc(),X=x=>40+520*x/r.L,Y=160;
+ const bal=Math.abs(r.sum)<.005;
+ let NA,NB,ok=true,status,html='';
+ if(mode==2){
+  ok=Math.abs(r.b-r.a)>1e-6;
+  if(ok){NB=-r.sum/(r.b-r.a);NA=-r.fy-NB}
+ }
+ let Q=r.p,tq=r.sum;
+ if(mode==2){Q=!ok?null:NA<-.005?r.b:NB<-.005?r.a:null;if(Q!==null)tq=r.all.reduce((s,o)=>s+(o.x-Q)*o.fy,0)}
+ const I=Q===null?0:r.M*(r.L*r.L/12+(r.L/2-Q)**2)+r.F.reduce((k,o)=>k+(o.q.u=='kg'?Math.abs(o.q.v)*(o.x-Q)**2:0),0);
+ const tilt=Q!==null&&Math.abs(tq)>.005&&I>0?-Math.max(-25,Math.min(25,tq/I*t*t/2*180/Math.PI)):0;
+ $('time').value=t;$('tv').textContent=t.toFixed(2).replace('.',',');
+ const max=Math.max(1,...r.all.map(o=>o.F));
+ const arrow=(x,y,dx,dy,len,col,text,attr='')=>{
+  const x0=x-dx*len,y0=y-dy*len,h=(s)=>`${x-dx*11-s*dy*6},${y-dy*11+s*dx*6}`;
+  return`<g ${attr}><line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="4"/><polygon points="${x},${y} ${h(1)} ${h(-1)}" fill="${col}"/><circle cx="${x0}" cy="${y0}" r="${attr?16:0}" fill="${col}" opacity=".18"/><text x="${Math.min(Math.max(x0,40),560)}" y="${dy>0?y0-20:y0+30}" text-anchor="middle">${text}</text></g>`};
+ let beam=`<rect x="40" y="${Y-7}" width="520" height="14" rx="3" fill="var(--wood)"/>`;
+ r.all.forEach((o,i)=>{
+  if(!o.F)return;
+  const t=o.t*Math.PI/180,len=40+55*o.F/max;
+  const col=i==0?'var(--mute)':Math.abs(o.tau)<1e-9?'var(--ink)':o.tau>0?'var(--ccw)':'var(--cw)';
+  beam+=arrow(X(o.x),Y-7*o.d,Math.cos(t),o.d*Math.sin(t),len,col,(i?o.n:'w')+' = '+f(o.F)+' N',i?`data-h="${i-1}" style="cursor:grab"`:'');
+ });
+ const tri=(x,t)=>`<polygon points="${X(x)},${Y+8} ${X(x)-18},${Y+42} ${X(x)+18},${Y+42}" fill="var(--sup)"/><text x="${X(x)}" y="${Y+60}" text-anchor="middle">${t} (${f(x)} m)</text>`;
+ $('svg').innerHTML=grid(r.L,X)+(mode==1?tri(r.p,'Poros'):tri(r.a,'A')+tri(r.b,'B'))+
+  `<g transform="rotate(${tilt} ${X(Q??r.p)} ${Y})">${beam}</g>`;
+
+ const P=s=>html+=`<p>${s}</p>`;
+ P(`<b>1. Ubah massa menjadi gaya berat.</b> Torsi dihitung dari gaya (newton), bukan massa, jadi w = m × g. Berat batang: ${f(r.M)} × ${f(r.g)} = ${f(r.M*r.g)} N. Batang dianggap seragam, sehingga beratnya bekerja di tengah: L/2 = ${f(r.L/2)} m.`);
+ r.F.forEach(o=>{if(o.q.u=='kg')P(`${o.n} = ${f(Math.abs(o.q.v))} × ${f(r.g)} = ${f(o.F)} N`)});
+ P(`<b>2. Pilih titik acuan di ${mode==1?'poros':'tumpuan A'} (${f(r.c)} m).</b> ${mode==1?'Batang berputar pada titik ini.':'Gaya tumpuan A berada tepat di titik ini, lengannya 0, sehingga N_A hilang dari persamaan dan N_B bisa dicari langsung.'}`);
+ P(`<b>3. Hitung torsi tiap gaya: τ = r × F × sin θ.</b> r = posisi gaya − posisi acuan. Sin θ dipakai karena hanya bagian gaya yang tegak lurus batang yang memutar. Tanda + berarti berlawanan arah jarum jam, tanda − berarti searah jarum jam.`);
+ r.all.forEach(o=>{
+  const arah=Math.abs(o.tau)<1e-9?'tidak memutar':o.tau>0?'berlawanan jarum jam':'searah jarum jam';
+  P(`${o.n}: r = ${f(o.x)} − ${f(r.c)} = ${f(o.x-r.c)} m<br>τ = ${o.tau<0?'−':'+'} |${f(o.x-r.c)}| × ${f(o.F)} × sin ${f(o.t)}° = <b>${f(o.tau)} N·m</b> (${arah})`);
+ });
+ P(`<b>4. Jumlahkan semua torsi.</b> Στ = ${r.all.map(o=>'('+f(o.tau)+')').join(' + ')} = <b>${f(r.sum)} N·m</b>`);
+ if(mode==1){
+  const N=-r.fy;
+  status=bal?'Seimbang rotasi: Στ = 0':`Tidak seimbang: berputar ${r.sum>0?'berlawanan':'searah'} jarum jam (Στ = ${f(r.sum)} N·m)`;
+  P(`<b>5. Gaya poros (syarat ΣFy = 0).</b> Poros harus menahan semua gaya vertikal: N = berat batang + gaya ke bawah − gaya ke atas (komponen F sin θ) = <b>${f(N)} N</b> (positif = ke atas). Gaya mendatar F cos θ, jika ada, juga ditahan poros.`);
+ }else if(ok){
+  const tip=NA<-.005||NB<-.005;
+  status=tip?'Tidak setimbang: batang terangkat dari salah satu tumpuan':`Setimbang: N_A = ${f(NA)} N, N_B = ${f(NB)} N`;
+  P(`<b>5. Cari N_B dengan Στ_A = 0.</b> Lengan N_B = ${f(r.b)} − ${f(r.a)} = ${f(r.b-r.a)} m.<br>(${f(r.sum)}) + N_B × (${f(r.b-r.a)}) = 0<br>N_B = ${f(-r.sum)} ÷ ${f(r.b-r.a)} = <b>${f(NB)} N</b>`);
+  P(`<b>6. Cari N_A dengan ΣFy = 0.</b> Gaya ke atas harus sama dengan gaya ke bawah.<br>N_A + N_B + (${f(r.fy)}) = 0<br>N_A = ${f(-r.fy)} − (${f(NB)}) = <b>${f(NA)} N</b>`);
+  if(tip)P('Nilai negatif berarti tumpuan itu harus menarik ke bawah. Tumpuan biasa tidak bisa menarik, jadi batang akan terguling.');
+  if(r.F.some(o=>Math.abs(Math.cos(o.t*Math.PI/180)*o.F)>.005))P('Catatan: gaya miring punya komponen mendatar F cos θ. Salah satu tumpuan dianggap engsel yang menahannya.');
+ }else{status='Posisi tumpuan A dan B tidak boleh sama';}
+ $('status').textContent=status;
+ $('status').className=(mode==1?bal:ok&&NA>=-.005&&NB>=-.005)?'ok':'';
+ const tot=k=>r.all.reduce((s,o)=>s+(o.tau*k>0?o.tau:0),0);
+ $('read').innerHTML=`<div>Torsi berlawanan jam<b>${f(tot(1))} N·m</b></div><div>Torsi searah jam<b>${f(Math.abs(tot(-1)))} N·m</b></div><div>Resultan Στ<b>${f(r.sum)} N·m</b></div>`;
+ $('steps').innerHTML=html;
+}
+
+function setMode(m){
+ mode=m;
+ stop();t=0;$('mode').value=m;
+ document.querySelectorAll('.o1').forEach(e=>e.hidden=m!=1);
+ document.querySelectorAll('.o2').forEach(e=>e.hidden=m!=2);
+ rows();update();
+}
+$('mode').onchange=e=>setMode(+e.target.value);
+$('play').onclick=()=>{stop();if(t>=3)t=0;timer=setInterval(()=>{t=Math.min(3,t+.03);if(t>=3)stop();update()},30)};
+$('pause').onclick=()=>stop();
+$('reset').onclick=()=>{stop();t=0;update()};
+$('time').oninput=e=>{stop();t=+e.target.value;update()};
+$('set').oninput=update;
+$('add').onclick=()=>{loads.push({x:num('L')/4,v:1,u:'kg',t:90,d:1});rows();update()};
+$('loads').oninput=e=>{
+ const k=e.target.dataset.k;if(!k)return;
+ loads[e.target.closest('.load').dataset.i][k]=k=='u'?e.target.value:parseFloat(e.target.value)||0;
+ update();
+};
+$('loads').onclick=e=>{
+ const act=e.target.dataset.act;if(!act)return;
+ const i=+e.target.closest('.load').dataset.i;
+ if(act=='del'){loads.splice(i,1);rows();update();return}
+ const r=calc(),o=r.F[i],k=o.d*o.F*o.s;
+ const x=Math.abs(k)>1e-9?r.p+(r.sum-o.tau)/k:NaN;
+ if(x>=-1e-9&&x<=r.L+1e-9){loads[i].x=+x.toFixed(4);rows();update()}
+ else $('status').textContent=`F${i+1} tidak bisa menyeimbangkan dari posisi mana pun pada batang. Ubah besar atau arahnya.`;
+};
+const svg=$('svg');
+svg.onpointerdown=e=>{const h=e.target.closest('[data-h]');if(h){drag=+h.dataset.h;svg.setPointerCapture(e.pointerId)}};
+svg.onpointermove=e=>{
+ if(drag===null)return;
+ const b=svg.getBoundingClientRect(),L=calc().L;
+ const x=((e.clientX-b.left)*600/b.width-40)/520*L;
+ stop();t=0;loads[drag].x=+Math.min(Math.max(x,0),L).toFixed(1);
+ rows();update();
+};
+svg.onpointerup=svg.onpointercancel=()=>drag=null;
+setMode(1);
+</script>
+</body>
+</html>
